@@ -7,7 +7,7 @@
 
 This package provides a Go API client for the [Paybeta API](https://docs.paybeta.ng/).
 
-It implements cable TV subscriptions and wallet balance, with typed responses, context cancellation, configurable HTTP clients, and no external dependencies.
+It implements cable TV subscriptions, transaction queries, and wallet balance, with typed responses, context cancellation, configurable HTTP clients, and no external dependencies.
 
 ## Installation
 
@@ -32,6 +32,8 @@ import "github.com/NdoleStudio/paybeta-go"
   - `POST /v2/cable/purchase`: Pay for a cable TV subscription.
 - **Wallet**
   - `GET /v2/wallet/balance`: Retrieve the wallet balance.
+- **Transactions**
+  - `POST /v2/transaction/query`: Query a purchase by its original reference.
 
 The remaining Paybeta API methods will be implemented in future releases. Request fields and examples are based on the [official Postman collection](https://docs.paybeta.ng/postman.json) and endpoint documentation.
 
@@ -163,7 +165,7 @@ switch payment.Status {
 case paybeta.StatusSuccessful:
 	log.Printf("Paid: %s", payment.Data.TransactionID)
 case paybeta.StatusPending, paybeta.StatusUnknown:
-	log.Print("Payment unresolved; wait for Paybeta's webhook.")
+	log.Print("Payment unresolved; query this reference after at least two minutes.")
 default:
 	log.Printf("Unrecognized status %q; reconcile before retrying.", payment.Status)
 }
@@ -171,7 +173,7 @@ default:
 
 The package and price above are illustrative, not a current price quote. Purchase requests use an `int64` amount because Paybeta documents an integer amount in naira. Bouquet prices are strings; response amounts use `json.Number` to retain exact decimal values. Use `.String()` for display or parse with your preferred decimal library for arithmetic.
 
-**A nil error does not mean a payment has completed.** Only `StatusSuccessful` confirms success. Pending, unknown, and any future status values are returned unchanged, without an error. A timeout, empty 504, malformed response, or network error can also leave a purchase unresolved. Do not blindly retry it: retain the original reference and reconcile through Paybeta's [webhook](https://docs.paybeta.ng/webhook-reference) or console.
+**A nil error does not mean a payment has completed.** Only `StatusSuccessful` confirms success. Pending, unknown, and any future status values are returned unchanged, without an error. A timeout, empty 504, malformed response, or network error can also leave a purchase unresolved. Do not blindly retry it: retain the original reference and reconcile through a transaction query, Paybeta's [webhook](https://docs.paybeta.ng/webhook-reference), or console.
 
 `CableTransaction` retains the provider's transaction date as a string because the API does not specify a timezone. Optional token fields are nullable pointers.
 
@@ -192,11 +194,53 @@ log.Printf("Lien: %s NGN", balance.Data.LienAmount.String())
 
 [API documentation](https://docs.paybeta.ng/wallet-balance)
 
+## Transaction queries
+
+### `POST /v2/transaction/query`: Query a purchase
+
+Wait **at least two minutes** before querying a pending purchase. The client
+issues one request without polling, sleeping, or retrying.
+
+```go
+transaction, _, err := client.Transactions.Query(ctx, "your-unique-order-reference")
+if err != nil {
+	var apiError *paybeta.APIError
+	if errors.As(err, &apiError) {
+		log.Printf("Query returned code %q: %s", apiError.Code, apiError.Message)
+	}
+	// A transport error is not proof the purchase failed.
+	return
+}
+switch transaction.Code {
+case "00":
+	log.Printf("Successful: %s", transaction.Data.TransactionID)
+case "01":
+	log.Print("Still pending; query again later.")
+default:
+	log.Printf("Unresolved code %q; reconcile before another purchase.", transaction.Code)
+}
+```
+
+This snippet additionally imports `errors`.
+
+Paybeta documents these string codes: `00` successful, `01` pending, `02`
+failed, and `99` not found or an invalid reference. Unknown codes and statuses
+are preserved unchanged. Not found is not itself proof that a timed-out purchase
+can safely be repeated.
+
+As with other endpoints, `status: "failed"` and non-2xx HTTP responses return
+`*APIError`, with the query code in `APIError.Code`, transaction details in
+`APIError.Data`, and the raw body in `Response.Body`. A failed transaction
+therefore remains inspectable on the error path. Decimal amounts use
+`json.Number`; references and transaction IDs remain strings.
+
+[API documentation](https://docs.paybeta.ng/transaction-query)
+
 ## Error handling
 
 All API calls return an `error` as the last return object. Successful calls return a `nil` error. For purchases, also check the returned status: `pending` and `unknown` are not completed payments.
 
-Every method returns `(typedResult, rawResponse, error)`. A typed result contains the API's `Status`, `Message`, and `Data`.
+Every method returns `(typedResult, rawResponse, error)`. A typed result contains the API's `Status`, optional `Code`, `Message`, and `Data`.
 
 - Non-2xx HTTP responses and envelopes with `status: "failed"` return `*paybeta.APIError`.
 - Network, timeout, cancellation, and JSON decoding errors are wrapped with `%w`, preserving `errors.Is` and `errors.As`.
@@ -245,7 +289,7 @@ For manual sandbox testing, Paybeta documents `1212121212` for success and `2010
 
 ### Releases
 
-Release notes list the Paybeta API endpoints and SDK changes implemented in each version. See the [v0.1.0 release notes](docs/releases/v0.1.0.md).
+Release notes list the Paybeta API endpoints and SDK changes implemented in each version. See the [v0.2.0 release notes](docs/releases/v0.2.0.md).
 
 After merging and passing CI on `main`, add `docs/releases/<version>.md`, tag the reviewed commit with a stable module version such as `v0.1.0`, and push the tag. The release workflow re-runs CI, verifies that the commit belongs to `main`, and creates a GitHub release using that version's release notes. Consumers install library releases directly with `go get`; no compiled binaries or publishing credentials are needed. Versions `v2` and later require a Go module-path migration first.
 
