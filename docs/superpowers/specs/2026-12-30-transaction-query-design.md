@@ -2,9 +2,9 @@
 
 ## Intent
 
-Extend and release `paybeta-go` before integrating Paybeta as a DStv
-fulfillment provider in NyangaPay. Transaction queries let NyangaPay reconcile
-pending or ambiguous purchases before considering another fulfillment attempt.
+Extend `paybeta-go` with transaction-status queries. Applications can reconcile
+pending or ambiguous purchases by their original reference before considering
+another purchase attempt.
 
 ## Goals and constraints
 
@@ -27,11 +27,11 @@ pending or ambiguous purchases before considering another fulfillment attempt.
 
 ## Approaches
 
-1. Use the existing SDK and implement transaction queries inside NyangaPay.
-   This is a smaller single-repository change, but splits Paybeta API ownership.
-2. Extend and release the SDK first, then integrate that release in NyangaPay.
-   This adds a coordinated SDK PR and release, but keeps Paybeta API access in
-   one reusable client. The user selected this approach.
+1. Leave transaction queries to individual applications. This keeps the SDK
+   smaller, but duplicates Paybeta API access across consumers.
+2. Provide typed transaction queries in the SDK. This adds a service and release,
+   but keeps Paybeta API access in one reusable client. This is the selected
+   approach.
 
 ## Implementation decisions
 
@@ -54,11 +54,3 @@ Run formatting checks, module-tidiness checks, tests, vet, and build using the
 repository's CI conventions. Add release notes for `v0.2.0`, open a feature-branch
 PR targeting `main`, and request GitHub Copilot review. Publish the release from
 the merged commit after CI passes; do not move existing tags.
-
-## Subsequent NyangaPay work
-
-Design and implement the NyangaPay integration after the SDK change:
-VTpass -> Paybeta -> Flutterwave, a separate Paybeta accounting account using
-the VTpass-equivalent 1.5% discount, and a Paybeta ping check requiring available
-wallet balance strictly greater than NGN 100,000. Package-code mapping and
-integration recovery details remain part of that subsequent design.

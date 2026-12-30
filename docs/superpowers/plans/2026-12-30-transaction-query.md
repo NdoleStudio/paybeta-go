@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Release typed transaction-query support for NyangaPay reconciliation.
+**Goal:** Release typed transaction-query support for purchase reconciliation.
 
 **Architecture:** Add a transaction service using the existing request executor. Preserve query codes in shared responses and API errors without changing error semantics.
 
