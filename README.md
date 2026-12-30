@@ -2,7 +2,8 @@
 
 [![CI](https://github.com/NdoleStudio/paybeta-go/actions/workflows/main.yml/badge.svg)](https://github.com/NdoleStudio/paybeta-go/actions/workflows/main.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/NdoleStudio/paybeta-go.svg)](https://pkg.go.dev/github.com/NdoleStudio/paybeta-go)
-[![Go Report Card](https://goreportcard.com/badge/github.com/NdoleStudio/paybeta-go)](https://goreportcard.com/report/github.com/NdoleStudio/paybeta-go)
+[![Scrutinizer Code Quality](https://img.shields.io/scrutinizer/quality/g/NdoleStudio/paybeta-go/main)](https://scrutinizer-ci.com/g/NdoleStudio/paybeta-go/?branch=main)
+[![Code coverage](https://img.shields.io/codecov/c/github/NdoleStudio/paybeta-go/main)](https://app.codecov.io/gh/NdoleStudio/paybeta-go)
 [![License](https://img.shields.io/github/license/NdoleStudio/paybeta-go)](LICENSE)
 
 This package provides a Go API client for the [Paybeta API](https://docs.paybeta.ng/).
@@ -239,7 +240,7 @@ On a platform with Go race-detector support and a C compiler:
 go test -race -count=1 -coverprofile=coverage.out ./...
 ```
 
-CI checks formatting, module tidiness, vet, build, and race tests on Linux, plus compatibility tests on the minimum Go version, Windows, and macOS. Dependabot proposes Go-module and GitHub Actions updates monthly. Coverage is available as a CI artifact.
+CI checks formatting, module tidiness, vet, build, and race tests on Linux, plus compatibility tests on the minimum Go version, Windows, and macOS. Dependabot proposes Go-module and GitHub Actions updates monthly. Coverage is available as a CI artifact and published to Codecov using GitHub OIDC on trusted runs. Enable the repository in Scrutinizer to activate its code quality shield.
 
 For manual sandbox testing, Paybeta documents `1212121212` for success and `201000000000` for a pending purchase. See the [complete sandbox scenarios](https://docs.paybeta.ng/cable-tv-subscription-payment-api-dstv-gotv-startimes) for unknown responses and timeouts. Automated tests model those results locally.
 
