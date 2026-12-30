@@ -7,7 +7,7 @@
 
 This package provides a Go API client for the [Paybeta API](https://docs.paybeta.ng/).
 
-It implements cable TV subscriptions and wallet balance, with typed responses, context cancellation, configurable HTTP clients, and no external dependencies. Built from [NdoleStudio/go-http-client](https://github.com/NdoleStudio/go-http-client).
+It implements cable TV subscriptions and wallet balance, with typed responses, context cancellation, configurable HTTP clients, and no external dependencies.
 
 ## Installation
 
@@ -33,7 +33,7 @@ import "github.com/NdoleStudio/paybeta-go"
 - **Wallet**
   - `GET /v2/wallet/balance`: Retrieve the wallet balance.
 
-Other Paybeta services, scheduled payments, transaction lookup, and webhook handlers are outside this SDK's current scope. Request fields and examples are based on the [official Postman collection](https://docs.paybeta.ng/postman.json) and endpoint documentation.
+The remaining Paybeta API methods will be implemented in future releases. Request fields and examples are based on the [official Postman collection](https://docs.paybeta.ng/postman.json) and endpoint documentation.
 
 ## Usage
 
@@ -245,7 +245,7 @@ For manual sandbox testing, Paybeta documents `1212121212` for success and `2010
 
 ### Releases
 
-Release notes list implemented endpoints and changes in the same format as [lemonsqueezy-go](https://github.com/NdoleStudio/lemonsqueezy-go/releases). See the [v0.1.0 release notes](docs/releases/v0.1.0.md).
+Release notes list the Paybeta API endpoints and SDK changes implemented in each version. See the [v0.1.0 release notes](docs/releases/v0.1.0.md).
 
 After merging and passing CI on `main`, add `docs/releases/<version>.md`, tag the reviewed commit with a stable module version such as `v0.1.0`, and push the tag. The release workflow re-runs CI, verifies that the commit belongs to `main`, and creates a GitHub release using that version's release notes. Consumers install library releases directly with `go get`; no compiled binaries or publishing credentials are needed. Versions `v2` and later require a Go module-path migration first.
 
