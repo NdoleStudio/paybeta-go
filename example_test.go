@@ -80,9 +80,29 @@ func ExampleCableService_Purchase() {
 	case paybeta.StatusSuccessful:
 		fmt.Println(payment.Data.TransactionID)
 	case paybeta.StatusPending, paybeta.StatusUnknown:
-		log.Print("Payment unresolved; wait for Paybeta's webhook.")
+		log.Print("Payment unresolved; query this reference after at least two minutes.")
 	default:
 		log.Printf("Unrecognized payment status: %q; reconcile before retrying.", payment.Status)
+	}
+}
+
+func ExampleTransactionService_Query() {
+	client := paybeta.New(paybeta.WithAPIKey(os.Getenv("PAYBETA_API_KEY")))
+	transaction, _, err := client.Transactions.Query(context.Background(), "your-unique-order-reference")
+	if err != nil {
+		var apiError *paybeta.APIError
+		if errors.As(err, &apiError) {
+			log.Printf("Query code %q: %s", apiError.Code, apiError.Message)
+		}
+		return
+	}
+	switch transaction.Code {
+	case "00":
+		fmt.Println(transaction.Data.TransactionID)
+	case "01":
+		log.Print("Still pending; wait at least two minutes before querying again.")
+	default:
+		log.Printf("Unresolved code %q; reconcile before another purchase.", transaction.Code)
 	}
 }
 

@@ -20,6 +20,7 @@ const (
 // A nil error does not imply a completed payment: inspect Status.
 type APIResponse[T any] struct {
 	Status  Status `json:"status"`
+	Code    string `json:"code,omitempty"`
 	Message string `json:"message"`
 	Data    T      `json:"data"`
 }
@@ -34,6 +35,7 @@ type Response struct {
 func (response *Response) apiError() error {
 	var envelope struct {
 		Status  Status          `json:"status"`
+		Code    string          `json:"code"`
 		Message string          `json:"message"`
 		Data    json.RawMessage `json:"data"`
 	}
@@ -49,7 +51,7 @@ func (response *Response) apiError() error {
 	if message == "" {
 		message = http.StatusText(code)
 	}
-	return &APIError{HTTPStatusCode: code, Status: envelope.Status, Message: message, Data: envelope.Data}
+	return &APIError{HTTPStatusCode: code, Status: envelope.Status, Code: envelope.Code, Message: message, Data: envelope.Data}
 }
 
 // APIError represents a non-2xx response or a response with status "failed".
@@ -58,6 +60,7 @@ func (response *Response) apiError() error {
 type APIError struct {
 	HTTPStatusCode int
 	Status         Status
+	Code           string
 	Message        string
 	Data           json.RawMessage
 }

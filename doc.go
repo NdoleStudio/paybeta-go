@@ -1,4 +1,5 @@
-// Package paybeta provides a Go client for Paybeta's cable TV and wallet APIs.
+// Package paybeta provides a Go client for Paybeta's cable TV, transaction-query,
+// and wallet APIs.
 //
 // Construct a Client with New and WithAPIKey. Service methods accept a context
 // and return a typed API envelope, a raw HTTP Response, and an error. Inspect

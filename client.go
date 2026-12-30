@@ -16,8 +16,9 @@ type Client struct {
 	baseURL    string
 	apiKey     string
 
-	Cable  *CableService
-	Wallet *WalletService
+	Cable        *CableService
+	Wallet       *WalletService
+	Transactions *TransactionService
 }
 
 // New constructs a client using production by default. Use WithBaseURL(SandboxBaseURL)
@@ -36,6 +37,7 @@ func New(options ...Option) *Client {
 	client := &Client{httpClient: &httpClient, baseURL: config.baseURL, apiKey: config.apiKey}
 	client.Cable = &CableService{client: client}
 	client.Wallet = &WalletService{client: client}
+	client.Transactions = &TransactionService{client: client}
 	return client
 }
 
