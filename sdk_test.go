@@ -165,6 +165,7 @@ func TestAPIErrors(t *testing.T) {
 	}{
 		{"validation", 422, `{"status":"failed","message":"Invalid Smart Card Number","data":{"smartCardNumber":["Invalid"]}}`, StatusFailed, "Invalid Smart Card Number"},
 		{"application failure", 200, `{"status":"failed","message":"Insufficient balance","data":[]}`, StatusFailed, "Insufficient balance"},
+		{"failure without message", 200, `{"status":"failed","data":null}`, StatusFailed, "request failed"},
 		{"gateway timeout", 504, "", "", "Gateway Timeout"},
 		{"non JSON", 502, "<html>Bad gateway</html>", "", "Bad Gateway"},
 		{"unauthorized", 401, `{"message":"Invalid API key"}`, "", "Invalid API key"},

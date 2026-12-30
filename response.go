@@ -43,6 +43,9 @@ func (response *Response) apiError() error {
 		return nil
 	}
 	message := envelope.Message
+	if message == "" && envelope.Status == StatusFailed {
+		message = "request failed"
+	}
 	if message == "" {
 		message = http.StatusText(code)
 	}
