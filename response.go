@@ -1,35 +1,67 @@
-package client
+package paybeta
 
 import (
-	"bytes"
-	"errors"
+	"encoding/json"
+	"fmt"
 	"net/http"
-	"strconv"
 )
 
-// Response captures the http response
+// Status is Paybeta's application-level result, independent of the HTTP status.
+type Status string
+
+const (
+	StatusSuccessful Status = "successful"
+	StatusFailed     Status = "failed"
+	StatusPending    Status = "pending"
+	StatusUnknown    Status = "unknown"
+)
+
+// APIResponse is the JSON envelope returned by Paybeta.
+// A nil error does not imply a completed payment: inspect Status.
+type APIResponse[T any] struct {
+	Status  Status `json:"status"`
+	Message string `json:"message"`
+	Data    T      `json:"data"`
+}
+
+// Response retains HTTP metadata and the raw body, including error responses.
+// HTTPResponse.Body has already been read and closed; use Body instead.
 type Response struct {
 	HTTPResponse *http.Response
-	Body         *[]byte
+	Body         []byte
 }
 
-// Error ensures that the response can be decoded into a string inc ase it's an error response
-func (r *Response) Error() error {
-	switch r.HTTPResponse.StatusCode {
-	case 200, 201, 202, 204, 205:
-		return nil
-	default:
-		return errors.New(r.errorMessage())
+func (response *Response) apiError() error {
+	var envelope struct {
+		Status  Status          `json:"status"`
+		Message string          `json:"message"`
+		Data    json.RawMessage `json:"data"`
 	}
+	_ = json.Unmarshal(response.Body, &envelope)
+	code := response.HTTPResponse.StatusCode
+	if code >= 200 && code < 300 && envelope.Status != StatusFailed {
+		return nil
+	}
+	message := envelope.Message
+	if message == "" && envelope.Status == StatusFailed {
+		message = "request failed"
+	}
+	if message == "" {
+		message = http.StatusText(code)
+	}
+	return &APIError{HTTPStatusCode: code, Status: envelope.Status, Message: message, Data: envelope.Data}
 }
 
-func (r *Response) errorMessage() string {
-	var buf bytes.Buffer
-	buf.WriteString(strconv.Itoa(r.HTTPResponse.StatusCode))
-	buf.WriteString(": ")
-	buf.WriteString(http.StatusText(r.HTTPResponse.StatusCode))
-	buf.WriteString(", Body: ")
-	buf.Write(*r.Body)
+// APIError represents a non-2xx response or a response with status "failed".
+// Use errors.As to inspect it. Data preserves provider-specific error details.
+// Network, timeout, and JSON decoding errors are returned separately.
+type APIError struct {
+	HTTPStatusCode int
+	Status         Status
+	Message        string
+	Data           json.RawMessage
+}
 
-	return buf.String()
+func (err *APIError) Error() string {
+	return fmt.Sprintf("paybeta: HTTP %d: %s", err.HTTPStatusCode, err.Message)
 }

@@ -1,32 +1,31 @@
-package client
+package paybeta
 
 import (
 	"net/http"
 	"strings"
 )
 
-// Option is options for constructing a client
+// Option configures a Client.
 type Option interface {
-	apply(config *clientConfig)
+	apply(*clientConfig)
 }
 
-type clientOptionFunc func(config *clientConfig)
+type clientOptionFunc func(*clientConfig)
 
-func (fn clientOptionFunc) apply(config *clientConfig) {
-	fn(config)
+func (option clientOptionFunc) apply(config *clientConfig) {
+	option(config)
 }
 
-// WithHTTPClient sets the underlying HTTP client used for API requests.
-// By default, http.DefaultClient is used.
-func WithHTTPClient(httpClient *http.Client) Option {
+// WithAPIKey sets the P-API-KEY header on requests, including wallet requests.
+// An empty key omits the header.
+func WithAPIKey(apiKey string) Option {
 	return clientOptionFunc(func(config *clientConfig) {
-		if httpClient != nil {
-			config.httpClient = httpClient
-		}
+		config.apiKey = apiKey
 	})
 }
 
-// WithBaseURL set's the base url for the flutterwave API
+// WithBaseURL overrides the API base URL, without /v2. Trailing slashes are removed.
+// An empty URL leaves the default unchanged.
 func WithBaseURL(baseURL string) Option {
 	return clientOptionFunc(func(config *clientConfig) {
 		if baseURL != "" {
@@ -35,12 +34,13 @@ func WithBaseURL(baseURL string) Option {
 	})
 }
 
-// WithDelay sets the delay in milliseconds before a response is gotten.
-// The delay must be > 0 for it to be used.
-func WithDelay(delay int) Option {
+// WithHTTPClient supplies a custom transport and timeout. Nil leaves the default
+// unchanged. The client is copied, not modified; redirects are always disabled.
+// Custom transports must not retry purchases automatically.
+func WithHTTPClient(httpClient *http.Client) Option {
 	return clientOptionFunc(func(config *clientConfig) {
-		if delay > 0 {
-			config.delay = delay
+		if httpClient != nil {
+			config.httpClient = httpClient
 		}
 	})
 }
